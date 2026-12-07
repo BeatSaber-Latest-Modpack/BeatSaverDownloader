@@ -94,7 +94,7 @@ namespace BeatSaverDownloader
             _bookmarksApi.Store();
         }
 
-        private void OnMenuSceneLoadedFresh(ScenesTransitionSetupDataSO data)
+        private void OnMenuSceneLoadedFresh(ScenesTransitionSetupData data)
         {
             try
             {

@@ -16,6 +16,8 @@ using UnityEngine.UI;
 
 namespace BeatSaverDownloader.UI.ViewControllers
 {
+    using BeatmapDifficulty = BeatSaverSharp.Models.BeatmapDifficulty;
+
     public class SongDetailViewController : BeatSaberMarkupLanguage.ViewControllers.BSMLResourceViewController
     {
         public override string ResourceName => "BeatSaverDownloader.UI.BSML.songDetail.bsml";
