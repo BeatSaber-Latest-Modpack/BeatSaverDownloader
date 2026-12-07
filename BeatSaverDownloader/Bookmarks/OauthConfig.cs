@@ -59,7 +59,7 @@ namespace BeatSaverDownloader.Bookmarks
                     }
                     catch (Exception)
                     {
-                        Plugin.LOG.Error("Error loading Oauth config");
+                        Plugin.LOG.Warn("OAuth secrets are not embedded in this build; BeatSaver bookmarks are disabled");
                         Configs["ERROR"] = Empty;
                         // ERROR loading secrets
                     }
