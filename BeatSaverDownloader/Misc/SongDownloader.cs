@@ -112,6 +112,10 @@ namespace BeatSaverDownloader.Misc
             {
                 foreach (var entry in archive.Entries)
                 {
+                    // Directory entries have an empty Name, skip them or we'd try to write over the song folder itself
+                    if (string.IsNullOrEmpty(entry.Name))
+                        continue;
+
                     var entryPath = Path.Combine(path, entry.Name); // Name instead of FullName for better security and because song zips don't have nested directories anyway
                     if (overwrite || !File.Exists(entryPath)) // Either we're overwriting or there's no existing file
                         entry.ExtractToFile(entryPath, overwrite);

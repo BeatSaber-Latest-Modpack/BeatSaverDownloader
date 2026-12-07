@@ -150,7 +150,7 @@ namespace BeatSaverDownloader.UI.ViewControllers
             var preview = await clip;
 
             // Time may have passed
-            if (_currentSong == song.Value)
+            if (preview != null && _currentSong == song.Value)
                 PluginUI.SongPreviewPlayer.CrossfadeTo(preview, 1f, 0f, 10f, () => { });
         }
 

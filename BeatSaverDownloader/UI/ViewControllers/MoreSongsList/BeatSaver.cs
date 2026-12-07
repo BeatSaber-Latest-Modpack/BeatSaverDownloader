@@ -36,40 +36,26 @@ namespace BeatSaverDownloader.UI.ViewControllers.MoreSongsList
             www.SetRequestHeader("User-Agent", Plugin.UserAgent);
 
             var req = www.SendWebRequest();
-            var startThread = SynchronizationContext.Current;
 
-            Action<Action> post;
+            // Poll on the calling (main) thread, Unity web request APIs are not thread safe
+            var lastState = 0f;
+            var timeouter = new System.Diagnostics.Stopwatch();
+            timeouter.Start();
 
-            if (startThread == null)
+            while (!req.isDone)
             {
-                post = a => a();
-            }
-            else
-            {
-                post = a => startThread.Send(_ => a(), null);
-            }
-
-            await Task.Run(() =>
-            {
-                var lastState = 0f;
-                var timeouter = new System.Diagnostics.Stopwatch();
-                timeouter.Start();
-
-                while (!req.isDone)
+                if (timeouter.ElapsedMilliseconds > 50000 || (lastState == 0 && timeouter.ElapsedMilliseconds > 6000))
                 {
-                    if (timeouter.ElapsedMilliseconds > 50000 || (lastState == 0 && timeouter.ElapsedMilliseconds > 6000))
-                    {
-                        post(www.Abort);
-                        throw new TimeoutException();
-                    }
-
-                    Thread.Sleep(20);
-
-                    lastState = www.downloadProgress;
+                    www.Abort();
+                    throw new TimeoutException();
                 }
-            });
 
-            return www.isDone && !www.isHttpError && !www.isNetworkError;
+                await Task.Delay(20);
+
+                lastState = www.downloadProgress;
+            }
+
+            return www.result == UnityWebRequest.Result.Success;
         }
 
         internal async Task<AudioClip> LoadPreview()
@@ -91,10 +77,10 @@ namespace BeatSaverDownloader.UI.ViewControllers.MoreSongsList
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception e)
             {
                 // If there's a problem loading audio we just don't play any
-                // Plugin.log.Critical(e);
+                Plugin.LOG.Warn($"Failed to load preview for {_song.Metadata.SongName}: {e.Message}");
             }
             finally
             {

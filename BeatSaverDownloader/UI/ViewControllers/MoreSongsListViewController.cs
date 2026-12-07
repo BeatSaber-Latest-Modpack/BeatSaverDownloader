@@ -66,6 +66,7 @@ namespace BeatSaverDownloader.UI.ViewControllers
             }
         }
         private readonly List<StrongBox<Beatmap>> _songs = new List<StrongBox<Beatmap>>();
+        private SongDownloader _songDownloader;
         public readonly List<Tuple<Beatmap, Sprite>> MultiSelectSongs = new List<Tuple<Beatmap, Sprite>>();
         public LoadingControl loadingSpinner;
         private Progress<double> _fetchProgress;
@@ -333,6 +334,8 @@ namespace BeatSaverDownloader.UI.ViewControllers
             }
 
             _fetchProgress = new Progress<double>(ProgressUpdate);
+            _songDownloader = SongDownloader.Instance;
+            _songDownloader.SongDownloaded += SongDownloader_SongDownloaded;
             SetupSourceOptions();
             sortModal.blockerClickedEvent += SortClosed;
             var keyKey = new KEYBOARD.KEY(_searchKeyboard.Keyboard, new Vector2(-35, 11f), "Key:", 15, 10, new Color(0.92f, 0.64f, 0));
@@ -624,6 +627,38 @@ namespace BeatSaverDownloader.UI.ViewControllers
                     : new BeatSaverCustomSongCellInfo(song, CellDidSetImage, song.Name, song.Uploader.Name));
                 customListTableData.TableView.ReloadDataKeepingPosition();
             }
+        }
+
+        protected override void OnDestroy()
+        {
+            if (_songDownloader != null)
+                _songDownloader.SongDownloaded -= SongDownloader_SongDownloaded;
+            base.OnDestroy();
+        }
+
+        private void SongDownloader_SongDownloaded(Beatmap song)
+        {
+            // Raised from a background thread after extraction, the table must be updated on the main thread
+            _ = IPA.Utilities.Async.UnityMainThreadTaskScheduler.Factory.StartNew(() =>
+            {
+                if (this == null)
+                    return;
+
+                var hash = song.LatestVersion.Hash;
+                var changed = false;
+                for (var i = 0; i < _songs.Count && i < customListTableData.Data.Count; i++)
+                {
+                    var cell = customListTableData.Data[i];
+                    if (_songs[i].Value.LatestVersion.Hash != hash || cell.Text.StartsWith("<#7F7F7F>"))
+                        continue;
+
+                    cell.Text = $"<#7F7F7F>{cell.Text}";
+                    changed = true;
+                }
+
+                if (changed)
+                    customListTableData.TableView.RefreshCellsContent();
+            });
         }
 
         private void CellDidSetImage(CustomListTableData.CustomCellInfo cell)
