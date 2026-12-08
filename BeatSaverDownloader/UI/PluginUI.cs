@@ -1,9 +1,9 @@
 ﻿using System;
-using System.Collections;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.MenuButtons;
 using HMUI;
 using System.Linq;
+using System.Threading.Tasks;
 using BeatSaberMarkupLanguage.Util;
 using BeatSaverDownloader.Bookmarks;
 using BeatSaverDownloader.Misc;
@@ -34,11 +34,22 @@ namespace BeatSaverDownloader.UI
             MoreSongsButton = new MenuButton("More Songs", "Download More Songs from here!", MoreSongsButtonPressed, false);
         }
 
-        private static IEnumerator FixFavouriteButton(StandardLevelDetailView levelDetail)
+        private static async void FixFavouriteButton(StandardLevelDetailView levelDetail)
         {
-            yield return new WaitForSeconds(0.1f);
+            try
+            {
+                await Task.Delay(100);
+                AddBookmarkButton(levelDetail);
+            }
+            catch (Exception e)
+            {
+                Plugin.LOG.Error("Failed to add the bookmark button: " + e);
+            }
+        }
 
-            var favouriteButton = levelDetail.GetComponentsInChildren<ToggleWithCallbacks>().First(x => x.name == "FavoriteToggle");
+        private static void AddBookmarkButton(StandardLevelDetailView levelDetail)
+        {
+            var favouriteButton = levelDetail.GetComponentsInChildren<ToggleWithCallbacks>(true).First(x => x.name == "FavoriteToggle");
             var favTransform = (RectTransform) favouriteButton.transform;
 
             favTransform.sizeDelta = new Vector2(12, 14);
@@ -72,7 +83,8 @@ namespace BeatSaverDownloader.UI
 
             // Setup extra buttons
             SongPreviewPlayer = Resources.FindObjectsOfTypeAll<SongPreviewPlayer>().First();
-            SongPreviewPlayer.StartCoroutine(FixFavouriteButton(levelDetail));
+            // Not a coroutine on SongPreviewPlayer: other mods (e.g. Custom Menu Music) can deactivate it at this point
+            FixFavouriteButton(levelDetail);
 
             // Get DI Container
             var bdscc = levelDetail.GetField<BeatmapDifficultySegmentedControlController, StandardLevelDetailView>("_beatmapDifficultySegmentedControlController");
